@@ -2,6 +2,7 @@ React2 수업에서 진행한 Next.js 실습과 학습 내용을 기록하는 �
 
 ## 학습 목차
 
+- [2026.10.07 - 서버와 클라이언트 컴포넌트](#20261007---서버와-클라이언트-컴포넌트)
 - [2026.09.30 - 링크와 페이지 이동](#20260930---링크와-페이지-이동)
 - [2026.09.23 - 다음 진도: 페이지와 레이아웃](#20260923---다음-진도-페이지와-레이아웃)
 - [2026.09.16 - 라우팅과 프로젝트 구성](#20260916---라우팅과-프로젝트-구성)
@@ -22,6 +23,52 @@ npm run dev
 | `npm run build` | 배포용 결과물 생성 |
 | `npm run start` | 빌드된 애플리케이션 실행 |
 | `npm run lint` | 코드 규칙 검사 |
+
+## 2026.10.07 - 서버와 클라이언트 컴포넌트
+
+공식 문서의 [Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)를 기준으로 핵심 개념을 정리한다.
+
+### 역할에 따라 컴포넌트 나누기
+
+App Router의 페이지와 레이아웃은 기본적으로 서버 컴포넌트다. 서버에서 데이터를 읽거나 비밀 키를 사용하는 작업에 적합하며, 브라우저로 보내는 JavaScript 양을 줄일 수 있다. 사용자 입력에 반응하는 부분은 클라이언트 컴포넌트로 구성한다.
+
+| 필요한 기능 | 사용할 컴포넌트 |
+| --- | --- |
+| 데이터베이스 접근, 서버 전용 API 호출 | 서버 컴포넌트 |
+| 공개하면 안 되는 비밀 키 사용 | 서버 컴포넌트 |
+| `useState`, `useEffect`, 클릭 이벤트 | 클라이언트 컴포넌트 |
+| `window`, `localStorage` 등 브라우저 API | 클라이언트 컴포넌트 |
+
+### `use client`와 상태 관리
+
+파일의 import 위에 `"use client"`를 적으면 클라이언트 컴포넌트의 경계가 된다. 그 파일이 import하는 모듈도 클라이언트 코드에 포함될 수 있으므로, 버튼이나 검색창처럼 상호작용이 필요한 작은 부분에 경계를 두는 것이 좋다.
+
+```tsx
+// 예시: src/app/ui/counter.tsx
+"use client";
+
+import { useState } from "react";
+
+export default function Counter({ initialCount }: { initialCount: number }) {
+  const [count, setCount] = useState(initialCount);
+
+  return (
+    <button onClick={() => setCount((value) => value + 1)}>
+      클릭 횟수: {count}
+    </button>
+  );
+}
+```
+
+### 서버와 클라이언트를 함께 사용하기
+
+서버 페이지에서 클라이언트 컴포넌트를 불러오고 props로 데이터를 전달할 수 있다. 서버에서 읽은 숫자를 카운터의 초기값으로 전달하는 경우가 한 예다. 경계를 넘어 전달하는 값은 React가 직렬화할 수 있는 형태여야 한다. 서버 전용 비밀 값은 클라이언트 props로 전달하지 않는다.
+
+클라이언트 컴포넌트가 감싸는 화면도 모두 클라이언트 컴포넌트가 되는 것은 아니다. 부모 서버 컴포넌트가 서버에서 만든 UI를 `children`으로 전달하는 구성이 가능하다.
+
+### 첫 화면과 하이드레이션
+
+클라이언트 컴포넌트도 첫 접속에서는 서버에서 HTML을 미리 만들 수 있다. 브라우저가 HTML을 먼저 표시한 뒤 JavaScript로 이벤트를 연결해 상호작용할 수 있게 만드는 과정을 하이드레이션(hydration)이라고 한다. 따라서 `"use client"`만 추가했다고 브라우저 API를 렌더링 중에 바로 사용해도 되는 것은 아니다. 브라우저 전용 작업은 이벤트 처리 함수나 `useEffect` 등 적절한 시점에 실행한다.
 
 ## 2026.09.30 - 링크와 페이지 이동
 
@@ -191,4 +238,5 @@ import Button from "@/components/Button";
 - [Next.js 프로젝트 구조](https://nextjs.org/docs/app/getting-started/project-structure)
 - [Next.js 페이지와 레이아웃](https://nextjs.org/docs/app/getting-started/layouts-and-pages)
 - [Next.js 링크와 페이지 이동](https://nextjs.org/docs/app/getting-started/linking-and-navigating)
+- [Next.js 서버와 클라이언트 컴포넌트](https://nextjs.org/docs/app/getting-started/server-and-client-components)
 - [Next.js 동적 세그먼트](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes)
