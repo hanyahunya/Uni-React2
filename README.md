@@ -2,6 +2,7 @@ React2 수업에서 진행한 Next.js 실습과 학습 내용을 기록하는 �
 
 ## 학습 목차
 
+- [2026.09.30 - 링크와 페이지 이동](#20260930---링크와-페이지-이동)
 - [2026.09.23 - 다음 진도: 페이지와 레이아웃](#20260923---다음-진도-페이지와-레이아웃)
 - [2026.09.16 - 라우팅과 프로젝트 구성](#20260916---라우팅과-프로젝트-구성)
 - [2026.09.09 - Next.js 프로젝트 시작하기](#20260909---nextjs-프로젝트-시작하기)
@@ -21,6 +22,53 @@ npm run dev
 | `npm run build` | 배포용 결과물 생성 |
 | `npm run start` | 빌드된 애플리케이션 실행 |
 | `npm run lint` | 코드 규칙 검사 |
+
+## 2026.09.30 - 링크와 페이지 이동
+
+공식 문서의 [Linking and Navigating](https://nextjs.org/docs/app/getting-started/linking-and-navigating)를 기준으로 페이지 이동이 동작하는 방식을 정리한다.
+
+### `Link`로 내부 페이지 연결하기
+
+`next/link`의 `Link`는 내부 경로를 연결하고 클라이언트에서 페이지를 전환하는 기능을 제공한다. 공통 레이아웃을 유지하면서 필요한 페이지 내용을 바꾸므로, 전체 문서를 다시 불러오는 이동보다 자연스럽게 화면을 전환할 수 있다.
+
+```tsx
+import Link from "next/link";
+
+export default function Navigation() {
+  return (
+    <nav>
+      <Link href="/">홈</Link>
+      <Link href="/blog">블로그</Link>
+    </nav>
+  );
+}
+```
+
+### 서버 렌더링과 미리 가져오기
+
+서버 렌더링에는 결과를 미리 생성하는 사전 렌더링과 요청에 맞춰 생성하는 동적 렌더링이 있다. 서버 응답을 기다리는 시간을 줄이기 위해 Next.js는 사용자가 방문할 가능성이 있는 경로를 미리 가져오는 프리페칭(prefetching)을 제공한다.
+
+`Link`의 자동 프리페칭은 프로덕션 환경에서 동작하며, 링크가 화면에 들어오면 대상 경로를 미리 가져올 수 있다. 가져오는 범위는 경로의 렌더링 방식과 설정에 따라 달라진다. 링크가 아주 많아 미리 가져오기를 줄이고 싶을 때는 `prefetch={false}`를 사용할 수 있지만, 클릭 후 기다리는 시간이 늘어날 수 있다.
+
+### `loading.tsx`와 스트리밍
+
+페이지 전체가 준비될 때까지 기다리는 대신 준비된 부분부터 브라우저로 보내는 방식을 스트리밍(streaming)이라고 한다. 경로 폴더에 `loading.tsx`를 두면 콘텐츠를 기다리는 동안 보여 줄 화면을 정의할 수 있다.
+
+```tsx
+// 예시: src/app/blog/loading.tsx
+export default function Loading() {
+  return <p>게시글을 불러오는 중입니다...</p>;
+}
+```
+
+Next.js는 해당 경로의 페이지에 Suspense 경계를 자동으로 구성한다. 이를 통해 공통 레이아웃은 계속 사용하면서 로딩 화면을 표시하고, 준비된 콘텐츠로 바꿀 수 있다. 동적 경로에서는 로딩 UI와 공통 부분을 미리 가져오는 데도 도움이 된다.
+
+### 이동이 느릴 때 확인할 점
+
+- 동적 경로에 `loading.tsx`가 있는지 확인한다.
+- 미리 생성할 수 있는 동적 세그먼트는 `generateStaticParams` 적용을 검토한다.
+- 네트워크가 느리면 프리페칭이 끝나기 전에 링크가 눌릴 수 있으므로 이동 중이라는 표시를 제공한다.
+- 클라이언트 JavaScript가 크면 하이드레이션과 프리페칭 시작이 늦어질 수 있으므로 필요한 코드만 브라우저에 보낸다.
 
 ## 2026.09.23 - 다음 진도: 페이지와 레이아웃
 
@@ -142,4 +190,5 @@ import Button from "@/components/Button";
 - [Next.js App Router 시작하기](https://nextjs.org/docs/app/getting-started)
 - [Next.js 프로젝트 구조](https://nextjs.org/docs/app/getting-started/project-structure)
 - [Next.js 페이지와 레이아웃](https://nextjs.org/docs/app/getting-started/layouts-and-pages)
+- [Next.js 링크와 페이지 이동](https://nextjs.org/docs/app/getting-started/linking-and-navigating)
 - [Next.js 동적 세그먼트](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes)
