@@ -2,6 +2,7 @@ React2 수업에서 진행한 Next.js 실습과 학습 내용을 기록하는 �
 
 ## 학습 목차
 
+- [2026.11.04 - 다크모드 전환](#20261104---다크모드-전환)
 - [2026.10.28 - 클라이언트 상태와 화면 스타일 복습](#20261028---클라이언트-상태와-화면-스타일-복습)
 - [2026.10.21 - 서버 렌더링과 하이드레이션 복습](#20261021---서버-렌더링과-하이드레이션-복습)
 - [2026.10.14 - 서버와 클라이언트 컴포넌트 활용](#20261014---서버와-클라이언트-컴포넌트-활용)
@@ -26,6 +27,62 @@ npm run dev
 | `npm run build` | 배포용 결과물 생성 |
 | `npm run start` | 빌드된 애플리케이션 실행 |
 | `npm run lint` | 코드 규칙 검사 |
+
+## 2026.11.04 - 다크모드 전환
+
+지난주 수업 주제로 전달받은 다크모드를 상태와 CSS를 연결하는 예제로 정리한다.
+
+### 테마를 상태로 관리하기
+
+테마를 `light` 또는 `dark` 값으로 관리하고, 버튼을 누르면 반대 값으로 바꾼다. 클릭 이벤트와 상태를 사용하므로 이 부분은 클라이언트 컴포넌트로 작성한다.
+
+```tsx
+// 학습 예시: src/app/ui/theme-preview.tsx
+"use client";
+
+import { useState } from "react";
+
+export default function ThemePreview() {
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+
+  return (
+    <section className="theme-surface" data-theme={theme}>
+      <h2>다크모드 미리보기</h2>
+      <button
+        aria-pressed={theme === "dark"}
+        onClick={() => setTheme((value) => (value === "light" ? "dark" : "light"))}
+      >
+        다크모드
+      </button>
+    </section>
+  );
+}
+```
+
+### CSS 변수로 색상 묶기
+
+배경색과 글자색을 변수로 정리하면 테마마다 색상 값을 교체할 수 있다. `data-theme` 속성을 사용하는 이 예시는 Tailwind의 `dark:` 클래스 설정과 별개로 동작한다.
+
+```css
+/* 학습 예시: src/app/globals.css에 추가할 스타일 */
+.theme-surface {
+  --surface-bg: #ffffff;
+  --surface-text: #18181b;
+  background-color: var(--surface-bg);
+  color: var(--surface-text);
+}
+
+.theme-surface[data-theme="dark"] {
+  --surface-bg: #18181b;
+  --surface-text: #fafafa;
+}
+```
+
+버튼 클릭으로 상태가 바뀌면 `data-theme`도 바뀌고, 해당 영역의 배경색과 글자색이 함께 변경된다. 배경색뿐 아니라 글자색도 지정해야 두 테마 모두에서 내용을 읽을 수 있다.
+
+### 테마 적용 범위와 다음 과제
+
+위 예시는 `ThemePreview` 영역만 바꾸며, 새로고침하면 초기 테마인 `light`로 돌아간다. 각 화면이 테마 상태를 따로 만들면 서로 다른 테마가 될 수 있다. 여러 컴포넌트가 같은 테마를 사용하도록 상태를 한곳에 두고 공유하는 것이 다음 Context Provider 정리의 목표다. 위 코드 블록들은 학습 예시이며 실제 앱에 적용한 구현은 아니다.
 
 ## 2026.10.28 - 클라이언트 상태와 화면 스타일 복습
 
