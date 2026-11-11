@@ -1,7 +1,10 @@
 React2 수업에서 진행한 Next.js 실습과 학습 내용을 기록하는 저장소입니다.
 
+2026.11.11에 누락된 기록을 보완했습니다. 10월 14일~28일은 공식 문서 기반 복습·보충 정리이며, 11월 4일 다크모드와 11월 11일 Context Provider는 전달받은 수업 진도에 맞춰 정리했습니다. 날짜는 주차를 구분하는 수업일이고, 코드 블록은 학습용 예시입니다.
+
 ## 학습 목차
 
+- [2026.11.11 - Context Provider로 테마 공유하기](#20261111---context-provider로-테마-공유하기)
 - [2026.11.04 - 다크모드 전환](#20261104---다크모드-전환)
 - [2026.10.28 - 클라이언트 상태와 화면 스타일 복습](#20261028---클라이언트-상태와-화면-스타일-복습)
 - [2026.10.21 - 서버 렌더링과 하이드레이션 복습](#20261021---서버-렌더링과-하이드레이션-복습)
@@ -27,6 +30,116 @@ npm run dev
 | `npm run build` | 배포용 결과물 생성 |
 | `npm run start` | 빌드된 애플리케이션 실행 |
 | `npm run lint` | 코드 규칙 검사 |
+
+## 2026.11.11 - Context Provider로 테마 공유하기
+
+현재 수업 진도인 Context Provider를 지난주의 다크모드와 연결해 정리한다. 기준 문서는 [Next.js의 Context providers](https://nextjs.org/docs/app/getting-started/server-and-client-components#context-providers)와 [React의 Context 안내](https://react.dev/learn/passing-data-deeply-with-context)다.
+
+### Context가 필요한 이유
+
+테마를 여러 단계의 props로 전달하면 중간 컴포넌트가 사용하지 않는 값까지 전달하게 된다. Context는 공통 부모가 제공한 값을 필요한 하위 컴포넌트에서 읽게 해 준다. 모든 상태를 Context에 넣기보다는 여러 곳이 함께 쓰는 테마처럼 공유 범위가 분명한 값에 사용한다.
+
+### 테마 Provider 만들기
+
+`createContext`로 공유할 값의 형태를 정하고, Provider 안에서 `useState`로 실제 테마를 관리한다. Context 생성은 컴포넌트 밖에서 수행한다. 아래 예시는 `theme`와 테마를 바꾸는 함수를 함께 제공한다.
+
+```tsx
+// 학습 예시: src/app/theme-provider.tsx
+"use client";
+
+import { createContext, useContext, useState, type ReactNode } from "react";
+
+type Theme = "light" | "dark";
+type ThemeContextValue = {
+  theme: Theme;
+  toggleTheme: () => void;
+};
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+export default function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<Theme>("light");
+
+  function toggleTheme() {
+    setTheme((value) => (value === "light" ? "dark" : "light"));
+  }
+
+  return (
+    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+      <div className="theme-surface" data-theme={theme}>
+        {children}
+      </div>
+    </ThemeContext.Provider>
+  );
+}
+
+export function useTheme() {
+  const context = useContext(ThemeContext);
+
+  if (context === null) {
+    throw new Error("useTheme은 ThemeProvider 안에서 사용해야 합니다.");
+  }
+
+  return context;
+}
+```
+
+`null`은 Provider가 없을 때의 기본값이며 자동으로 변하는 상태가 아니다. `useTheme`에서 이를 검사하면 Provider를 빠뜨린 오류를 확인하기 쉽다. 이 예시는 `<ThemeContext.Provider>`로 역할을 표시했으며, React 19에서는 `<ThemeContext value={...}>` 형태도 사용할 수 있다.
+
+### 하위 컴포넌트에서 테마 사용하기
+
+```tsx
+// 학습 예시: src/app/ui/theme-toggle.tsx
+"use client";
+
+import { useTheme } from "@/app/theme-provider";
+
+export default function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme();
+
+  return (
+    <button onClick={toggleTheme} aria-pressed={theme === "dark"}>
+      다크모드
+    </button>
+  );
+}
+```
+
+상태를 버튼 안에서 다시 만들지 않고 Provider의 값을 읽는다. Provider의 값이 변경되면 그 Context를 읽는 컴포넌트에도 새 값이 반영된다. `toggleTheme`는 클라이언트 영역 안에서 공유하는 함수이므로 서버에서 일반 함수를 props로 넘기는 경우와 다르다.
+
+### 서버 레이아웃에 Provider 배치하기
+
+```tsx
+// 구성 예시: src/app/layout.tsx
+import type { ReactNode } from "react";
+import ThemeProvider from "@/app/theme-provider";
+import ThemeToggle from "@/app/ui/theme-toggle";
+import "./globals.css";
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="ko">
+      <body>
+        <ThemeProvider>
+          <ThemeToggle />
+          {children}
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+레이아웃은 서버 컴포넌트로 두고, 상태를 제공하는 Provider와 상태를 읽는 버튼을 클라이언트 컴포넌트로 구성한다. `children`으로 전달한 서버 UI가 자동으로 클라이언트 컴포넌트로 바뀌지는 않는다. 서버 컴포넌트 자체는 이 Context를 직접 읽을 수 없다.
+
+11월 4일의 `.theme-surface` CSS를 함께 사용하면 Provider가 감싼 영역의 테마를 바꿀 수 있다. 자식이 별도의 고정 배경색·글자색을 지정했다면 그 스타일도 테마에 맞춰 조정해야 한다. 예시는 메모리의 상태만 사용하므로 새로고침 후 테마 저장 기능은 별도로 구현해야 한다.
+
+### 배치할 때 확인할 점
+
+- Provider는 Context를 읽는 컴포넌트보다 위에 있어야 하며, 가장 가까운 같은 Context의 Provider 값이 사용된다.
+- 테마를 함께 사용할 범위를 하나의 Provider로 감싼다. Provider를 여러 개 만들면 각각 독립된 상태를 갖는다.
+- 앱 전체에서 공유할 필요가 없다면 필요한 하위 영역에만 Provider를 배치한다.
+- Context는 값의 전달을 담당하고, 그 값을 갱신하는 역할은 이 예시의 `useState`가 담당한다.
 
 ## 2026.11.04 - 다크모드 전환
 
@@ -210,15 +323,9 @@ export default function Page() {
 
 서버에서 클라이언트로 전달하는 props는 React가 직렬화할 수 있어야 한다. 문자열, 숫자, 전달 가능한 데이터 객체 등을 사용하고 서버 전용 비밀 값은 넘기지 않는다. 일반 이벤트 처리 함수를 서버 페이지에서 만들어 넘기기보다 클라이언트 컴포넌트 안에서 정의한다.
 
-### Context와 외부 컴포넌트
+### Context 미리보기
 
 React Context의 Provider와 Context를 읽는 코드는 클라이언트 컴포넌트로 구성한다. 서버 레이아웃에서 이 Provider로 `children`을 감쌀 수 있지만, 서버 컴포넌트가 그 Context를 직접 읽는 것은 아니다. Provider는 상태 공유가 필요한 범위에 가깝게 배치한다.
-
-외부 UI 라이브러리가 `useState` 같은 클라이언트 기능을 사용하면서 자체적으로 경계를 선언하지 않았다면, `"use client"`가 있는 별도 파일에서 감싸서 사용할 수 있다.
-
-### 서버 전용 코드 구분하기
-
-서버에서만 실행해야 하는 모듈에는 `import "server-only"`를 사용해 클라이언트에서 잘못 import했을 때 빌드 오류로 확인할 수 있다. 환경 변수에 `NEXT_PUBLIC_`을 붙이면 브라우저에 공개되는 값이므로 비밀 키에는 사용하지 않는다.
 
 ## 2026.10.07 - 서버와 클라이언트 컴포넌트
 
@@ -436,4 +543,7 @@ import Button from "@/components/Button";
 - [Next.js 링크와 페이지 이동](https://nextjs.org/docs/app/getting-started/linking-and-navigating)
 - [Next.js 서버와 클라이언트 컴포넌트](https://nextjs.org/docs/app/getting-started/server-and-client-components)
 - [React useState](https://react.dev/reference/react/useState)
+- [React Context로 데이터 전달하기](https://react.dev/learn/passing-data-deeply-with-context)
+- [React createContext](https://react.dev/reference/react/createContext)
+- [React useContext](https://react.dev/reference/react/useContext)
 - [Next.js 동적 세그먼트](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes)
