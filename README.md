@@ -2,6 +2,7 @@ React2 수업에서 진행한 Next.js 실습과 학습 내용을 기록하는 �
 
 ## 학습 목차
 
+- [2026.10.28 - 클라이언트 상태와 화면 스타일 복습](#20261028---클라이언트-상태와-화면-스타일-복습)
 - [2026.10.21 - 서버 렌더링과 하이드레이션 복습](#20261021---서버-렌더링과-하이드레이션-복습)
 - [2026.10.14 - 서버와 클라이언트 컴포넌트 활용](#20261014---서버와-클라이언트-컴포넌트-활용)
 - [2026.10.07 - 서버와 클라이언트 컴포넌트](#20261007---서버와-클라이언트-컴포넌트)
@@ -25,6 +26,41 @@ npm run dev
 | `npm run build` | 배포용 결과물 생성 |
 | `npm run start` | 빌드된 애플리케이션 실행 |
 | `npm run lint` | 코드 규칙 검사 |
+
+## 2026.10.28 - 클라이언트 상태와 화면 스타일 복습
+
+다크모드와 Context Provider를 이해하기 위한 보충 내용으로, [React의 상태 관리](https://react.dev/reference/react/useState)와 화면 스타일의 관계를 복습한다.
+
+### 상태가 바뀌면 화면도 다시 계산된다
+
+`useState`는 현재 값과 값을 바꾸는 함수를 반환한다. 일반 변수를 바꾸는 대신 상태 변경 함수를 호출해야 React가 바뀐 값을 화면에 반영한다. 이전 값을 기준으로 바꿀 때는 `setValue((previous) => ...)` 형태를 사용할 수 있다.
+
+```tsx
+// 학습 예시: src/app/ui/text-size-preview.tsx
+"use client";
+
+import { useState } from "react";
+
+export default function TextSizePreview() {
+  const [fontSize, setFontSize] = useState(16);
+
+  return (
+    <section>
+      <p style={{ fontSize }}>상태에 따라 글자 크기가 달라집니다.</p>
+      <button onClick={() => setFontSize((size) => size + 2)}>글자 키우기</button>
+      <button onClick={() => setFontSize(16)}>초기화</button>
+    </section>
+  );
+}
+```
+
+이 예시는 상태를 스타일 값에 연결한다. 같은 방식으로 테마 상태를 `className`이나 `data-theme` 속성에 연결하면 밝은 화면과 어두운 화면을 선택할 수 있다.
+
+### 여러 컴포넌트가 같은 값을 써야 할 때
+
+각 컴포넌트에서 `useState`를 따로 선언하면 상태도 따로 만들어진다. 버튼과 화면이 같은 설정을 사용해야 한다면 공통 부모에 상태를 두고 props로 전달한다. 클라이언트 컴포넌트 사이에서는 이벤트 처리 함수도 props로 전달할 수 있다.
+
+상태 변경 함수를 호출한 직후에도 현재 이벤트 처리 함수 안의 값은 이전 렌더링의 값일 수 있다. 바뀐 화면은 React의 다음 렌더링에서 확인한다. 여러 단계의 props 전달이 길어지면 Context를 검토할 수 있다.
 
 ## 2026.10.21 - 서버 렌더링과 하이드레이션 복습
 
@@ -342,4 +378,5 @@ import Button from "@/components/Button";
 - [Next.js 페이지와 레이아웃](https://nextjs.org/docs/app/getting-started/layouts-and-pages)
 - [Next.js 링크와 페이지 이동](https://nextjs.org/docs/app/getting-started/linking-and-navigating)
 - [Next.js 서버와 클라이언트 컴포넌트](https://nextjs.org/docs/app/getting-started/server-and-client-components)
+- [React useState](https://react.dev/reference/react/useState)
 - [Next.js 동적 세그먼트](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes)
