@@ -2,6 +2,7 @@ React2 수업에서 진행한 Next.js 실습과 학습 내용을 기록하는 �
 
 ## 학습 목차
 
+- [2026.10.14 - 서버와 클라이언트 컴포넌트 활용](#20261014---서버와-클라이언트-컴포넌트-활용)
 - [2026.10.07 - 서버와 클라이언트 컴포넌트](#20261007---서버와-클라이언트-컴포넌트)
 - [2026.09.30 - 링크와 페이지 이동](#20260930---링크와-페이지-이동)
 - [2026.09.23 - 다음 진도: 페이지와 레이아웃](#20260923---다음-진도-페이지와-레이아웃)
@@ -23,6 +24,71 @@ npm run dev
 | `npm run build` | 배포용 결과물 생성 |
 | `npm run start` | 빌드된 애플리케이션 실행 |
 | `npm run lint` | 코드 규칙 검사 |
+
+## 2026.10.14 - 서버와 클라이언트 컴포넌트 활용
+
+10월 7일의 기본 개념에 이어, 공식 문서의 [Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)를 바탕으로 컴포넌트를 함께 구성하는 방법을 복습·보충한다.
+
+### 상호작용이 필요한 부분만 분리하기
+
+페이지 전체에 `"use client"`를 붙이기보다 검색창, 버튼, 접기·펼치기처럼 상태가 필요한 부분을 별도 파일로 분리한다. 나머지 페이지는 서버 컴포넌트로 유지하면 브라우저에 보내는 JavaScript를 줄일 수 있다. 서버 컴포넌트에서 클라이언트 컴포넌트를 import해 사용하는 것은 가능하다.
+
+### `children`으로 서버에서 만든 UI 전달하기
+
+클라이언트 컴포넌트가 서버 컴포넌트를 직접 import하는 대신, 부모 서버 컴포넌트에서 UI를 만들어 `children`으로 전달할 수 있다. 아래 예시는 내용의 표시 여부만 클라이언트에서 관리한다.
+
+```tsx
+// 예시: src/app/ui/toggle-panel.tsx
+"use client";
+
+import { useState, type ReactNode } from "react";
+
+export default function TogglePanel({ children }: { children: ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <section>
+      <button onClick={() => setIsOpen((value) => !value)} aria-expanded={isOpen}>
+        {isOpen ? "내용 접기" : "내용 펼치기"}
+      </button>
+      {isOpen && <div>{children}</div>}
+    </section>
+  );
+}
+```
+
+```tsx
+// 예시: src/app/page.tsx — 기본 서버 컴포넌트
+import TogglePanel from "@/app/ui/toggle-panel";
+
+function LessonSummary() {
+  return <p>서버에서 준비한 학습 요약입니다.</p>;
+}
+
+export default function Page() {
+  return (
+    <TogglePanel>
+      <LessonSummary />
+    </TogglePanel>
+  );
+}
+```
+
+이때 `LessonSummary`는 `TogglePanel`의 import 대상이 아니므로 서버 컴포넌트로 유지된다. 내용을 펼칠 때마다 서버 컴포넌트를 새로 실행하는 방식은 아니며, 부모 서버 컴포넌트가 준비한 결과를 보여 주거나 숨긴다.
+
+### props와 실행 환경의 경계
+
+서버에서 클라이언트로 전달하는 props는 React가 직렬화할 수 있어야 한다. 문자열, 숫자, 전달 가능한 데이터 객체 등을 사용하고 서버 전용 비밀 값은 넘기지 않는다. 일반 이벤트 처리 함수를 서버 페이지에서 만들어 넘기기보다 클라이언트 컴포넌트 안에서 정의한다.
+
+### Context와 외부 컴포넌트
+
+React Context의 Provider와 Context를 읽는 코드는 클라이언트 컴포넌트로 구성한다. 서버 레이아웃에서 이 Provider로 `children`을 감쌀 수 있지만, 서버 컴포넌트가 그 Context를 직접 읽는 것은 아니다. Provider는 상태 공유가 필요한 범위에 가깝게 배치한다.
+
+외부 UI 라이브러리가 `useState` 같은 클라이언트 기능을 사용하면서 자체적으로 경계를 선언하지 않았다면, `"use client"`가 있는 별도 파일에서 감싸서 사용할 수 있다.
+
+### 서버 전용 코드 구분하기
+
+서버에서만 실행해야 하는 모듈에는 `import "server-only"`를 사용해 클라이언트에서 잘못 import했을 때 빌드 오류로 확인할 수 있다. 환경 변수에 `NEXT_PUBLIC_`을 붙이면 브라우저에 공개되는 값이므로 비밀 키에는 사용하지 않는다.
 
 ## 2026.10.07 - 서버와 클라이언트 컴포넌트
 
