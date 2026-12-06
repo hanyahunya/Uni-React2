@@ -6,6 +6,7 @@ React2 수업에서 진행한 Next.js 실습과 학습 내용을 기록하는 �
 
 ## 학습 목차
 
+- [2026.12.02 - 로딩 UI와 스트리밍 보충](#20261202---로딩-ui와-스트리밍-보충)
 - [2026.11.25 - 서버 컴포넌트에서 데이터 가져오기 보충](#20261125---서버-컴포넌트에서-데이터-가져오기-보충)
 - [2026.11.18 - 클라이언트 경계와 서버 전용 코드 보충](#20261118---클라이언트-경계와-서버-전용-코드-보충)
 - [2026.11.11 - Context Provider로 테마 공유하기](#20261111---context-provider로-테마-공유하기)
@@ -34,6 +35,67 @@ npm run dev
 | `npm run build` | 배포용 결과물 생성 |
 | `npm run start` | 빌드된 애플리케이션 실행 |
 | `npm run lint` | 코드 규칙 검사 |
+
+## 2026.12.02 - 로딩 UI와 스트리밍 보충
+
+[Fetching Data의 스트리밍 설명](https://nextjs.org/docs/app/getting-started/fetching-data#streaming)을 바탕으로, 데이터를 기다리는 동안 표시할 화면을 보충 정리한다. 예시는 11월 25일의 `getPosts` 함수를 사용한다.
+
+### `loading.tsx`로 경로의 로딩 화면 지정하기
+
+`page.tsx`와 같은 폴더에 `loading.tsx`를 두면 해당 경로의 페이지가 준비되는 동안 표시할 UI를 정의할 수 있다. Next.js가 자동으로 Suspense 경계를 구성해 로딩 화면과 실제 콘텐츠를 교체한다.
+
+```tsx
+// 학습 예시: src/app/posts/loading.tsx
+export default function Loading() {
+  return <p role="status">게시글을 불러오는 중입니다...</p>;
+}
+```
+
+이 경계는 같은 폴더의 레이아웃 안쪽에 위치한다. 해당 레이아웃 자체에서 느린 데이터를 기다리는 경우에는 같은 폴더의 `loading.tsx`가 그 대기까지 처리하지 못하므로, 데이터 요청 위치나 Suspense 경계를 조정해야 한다.
+
+### `Suspense`로 필요한 영역만 기다리기
+
+제목과 설명은 먼저 표시하고 게시글 목록만 기다리려면, 요청을 수행하는 비동기 자식 컴포넌트를 `Suspense`로 감싼다. 아래 코드는 11월 25일 페이지 예시를 영역별 스트리밍으로 바꾼 형태다.
+
+```tsx
+// 학습 예시: src/app/posts/page.tsx
+import { Suspense } from "react";
+import { getPosts } from "@/lib/posts";
+
+async function PostsContent() {
+  const posts = await getPosts();
+
+  if (posts.length === 0) {
+    return <p>등록된 게시글이 없습니다.</p>;
+  }
+
+  return (
+    <ul>
+      {posts.map((post) => <li key={post.id}>{post.title}</li>)}
+    </ul>
+  );
+}
+
+export default function PostsPage() {
+  return (
+    <main>
+      <h1>게시글 목록</h1>
+      <p>데이터가 준비되면 아래에 목록이 표시됩니다.</p>
+      <Suspense fallback={<p role="status">목록을 불러오는 중입니다...</p>}>
+        <PostsContent />
+      </Suspense>
+    </main>
+  );
+}
+```
+
+부모 페이지에서 먼저 `await getPosts()`를 끝내고 나서 `Suspense`를 배치하면 이미 데이터를 기다린 뒤가 된다. 위 예시는 기다리는 작업을 경계 안쪽의 `PostsContent`에 두어 바깥쪽 제목을 먼저 표시할 수 있게 한다.
+
+### 로딩과 오류 구분하기
+
+`fallback`은 콘텐츠가 준비될 때까지 보여 주는 화면이다. 요청 실패에 대한 안내나 재시도는 별도의 오류 처리로 구성한다. 네트워크 응답이 빠르거나 콘텐츠가 이미 준비됐다면 로딩 화면이 눈에 띄지 않을 수도 있다.
+
+서로 의존하지 않는 여러 요청은 먼저 시작한 뒤 `Promise.all`로 함께 기다릴 수 있다. 한 요청의 결과가 다음 요청의 입력이라면 순서대로 실행해야 한다. 스트리밍과 요청의 병렬화는 각각 화면 표시 방식과 데이터 대기 시간을 개선하는 방법이다.
 
 ## 2026.11.25 - 서버 컴포넌트에서 데이터 가져오기 보충
 
