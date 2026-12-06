@@ -6,6 +6,7 @@ React2 수업에서 진행한 Next.js 실습과 학습 내용을 기록하는 �
 
 ## 학습 목차
 
+- [2026.11.25 - 서버 컴포넌트에서 데이터 가져오기 보충](#20261125---서버-컴포넌트에서-데이터-가져오기-보충)
 - [2026.11.18 - 클라이언트 경계와 서버 전용 코드 보충](#20261118---클라이언트-경계와-서버-전용-코드-보충)
 - [2026.11.11 - Context Provider로 테마 공유하기](#20261111---context-provider로-테마-공유하기)
 - [2026.11.04 - 다크모드 전환](#20261104---다크모드-전환)
@@ -33,6 +34,71 @@ npm run dev
 | `npm run build` | 배포용 결과물 생성 |
 | `npm run start` | 빌드된 애플리케이션 실행 |
 | `npm run lint` | 코드 규칙 검사 |
+
+## 2026.11.25 - 서버 컴포넌트에서 데이터 가져오기 보충
+
+공식 문서의 [Fetching Data](https://nextjs.org/docs/app/getting-started/fetching-data)에 따라 데이터 요청과 화면 렌더링을 연결하는 방법을 보충한다.
+
+### 비동기 서버 컴포넌트
+
+서버 컴포넌트는 `async` 함수로 작성하고, `await`로 데이터가 준비된 뒤 결과를 화면에 표시할 수 있다. 데이터 요청만을 위해 페이지 전체를 클라이언트 컴포넌트로 바꿀 필요는 없다.
+
+### 요청 함수를 별도 모듈로 분리하기
+
+다음 예시는 Next.js 공식 문서에서 사용하는 공개 게시글 API를 읽는다. 화면에 필요한 `id`와 `title`만 타입으로 정의한다.
+
+```ts
+// 학습 예시: src/lib/posts.ts
+import "server-only";
+
+export type Post = {
+  id: string | number;
+  title: string;
+};
+
+export async function getPosts(): Promise<Post[]> {
+  const response = await fetch("https://api.vercel.app/blog", {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error("게시글을 불러오지 못했습니다.");
+  }
+
+  return response.json();
+}
+```
+
+`fetch`는 HTTP 오류 응답에서도 완료될 수 있으므로 `response.ok`를 확인한다. `response.json()`도 비동기 작업이다. 함수의 TypeScript 반환 타입은 개발 중 검사를 위한 것이며, 외부 응답의 실제 구조까지 검증해 주는 것은 아니다.
+
+### 데이터를 목록으로 표시하기
+
+```tsx
+// 학습 예시: src/app/posts/page.tsx
+import { getPosts } from "@/lib/posts";
+
+export default async function PostsPage() {
+  const posts = await getPosts();
+
+  if (posts.length === 0) {
+    return <p>등록된 게시글이 없습니다.</p>;
+  }
+
+  return (
+    <ul>
+      {posts.map((post) => <li key={post.id}>{post.title}</li>)}
+    </ul>
+  );
+}
+```
+
+각 항목의 `key`에는 게시글의 고유한 ID를 사용한다. 빈 결과와 요청 실패는 다른 상황이므로, 빈 배열은 안내 화면으로 처리하고 실패는 오류로 전달한다.
+
+### 캐시와 기다리는 시간
+
+예제는 `cache: "no-store"`로 데이터 캐시를 사용하지 않도록 명시했다. 캐시 사용 여부는 데이터의 성격과 프로젝트 설정에 맞춰 결정한다. 같은 렌더링 중 중복 요청을 줄이는 메모화와 요청 사이에 결과를 저장하는 캐시는 구별해야 한다.
+
+현재 코드는 데이터를 기다린 뒤 목록을 반환한다. 느린 요청이 있어도 화면의 준비된 부분을 먼저 보여 주는 방법은 다음 보충 항목에서 정리한다.
 
 ## 2026.11.18 - 클라이언트 경계와 서버 전용 코드 보충
 
@@ -582,6 +648,7 @@ import Button from "@/components/Button";
 - [Next.js 페이지와 레이아웃](https://nextjs.org/docs/app/getting-started/layouts-and-pages)
 - [Next.js 링크와 페이지 이동](https://nextjs.org/docs/app/getting-started/linking-and-navigating)
 - [Next.js 서버와 클라이언트 컴포넌트](https://nextjs.org/docs/app/getting-started/server-and-client-components)
+- [Next.js 데이터 가져오기](https://nextjs.org/docs/app/getting-started/fetching-data)
 - [React useState](https://react.dev/reference/react/useState)
 - [React Context로 데이터 전달하기](https://react.dev/learn/passing-data-deeply-with-context)
 - [React createContext](https://react.dev/reference/react/createContext)
